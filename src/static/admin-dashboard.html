@@ -516,8 +516,38 @@ function getFlagType(flag) {
         });
 
         function approveInvoice(invoiceId) {
-            fetch(`/api/admin/invoices/${invoiceId}/approve`, {
-                method: 'POST'
+        fetch(`/api/admin/invoices/${invoiceId}/review`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                decision: 'approve',
+                notes: 'Approved via dashboard',
+                reviewer: 'Admin'
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                loadPendingInvoices();
+                loadStats();
+            } else {
+                alert('Error: ' + (data.error || data.message));
+            }
+        })
+        .catch(error => console.error('Error:', error));
+        }
+
+        function rejectInvoice(invoiceId) {
+        const reason = prompt('Enter rejection reason:');
+        if (reason !== null) { // allow empty string as a note if user wants
+            fetch(`/api/admin/invoices/${invoiceId}/review`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                decision: 'reject',
+                notes: reason || 'Rejected via dashboard',
+                reviewer: 'Admin'
+                })
             })
             .then(response => response.json())
             .then(data => {
@@ -525,32 +555,13 @@ function getFlagType(flag) {
                     loadPendingInvoices();
                     loadStats();
                 } else {
-                    alert('Error: ' + data.error);
+                    alert('Error: ' + (data.error || data.message));
                 }
             })
             .catch(error => console.error('Error:', error));
         }
-
-        function rejectInvoice(invoiceId) {
-            const reason = prompt('Enter rejection reason:');
-            if (reason) {
-                fetch(`/api/admin/invoices/${invoiceId}/reject`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ reason: reason })
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        loadPendingInvoices();
-                        loadStats();
-                    } else {
-                        alert('Error: ' + data.error);
-                    }
-                })
-                .catch(error => console.error('Error:', error));
-            }
         }
+
 
         function resetGoalsToDefault() {
             if (confirm('Are you sure you want to reset goals to default? This will clear all custom goals.')) {
